@@ -22,8 +22,7 @@
     "copyright": "GNU General Public License v3.0",
     "category": "DeveloperTool",
     "shortDescription": "光链 LuxLink",
-    "createUpdaterArtifacts": true,
-    "mainBinaryName": "LuxLink"
+    "createUpdaterArtifacts": true
   },
   "build": {
     "beforeBuildCommand": "pnpm run web:build",
