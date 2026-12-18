@@ -58,7 +58,7 @@ fn default_profile() -> RenderProfile {
         }),
         global_script: Arc::new(ChainItem {
             uid: "Script".into(),
-            data: ChainType::Script(tmpl::ITEM_SCRIPT.into()),
+            data: ChainType::Script(tmpl::ITEM_GLOBAL_SCRIPT.into()),
         }),
     }
 }

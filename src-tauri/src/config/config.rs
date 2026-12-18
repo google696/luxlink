@@ -16,7 +16,7 @@ use crate::{
     },
     enhance,
     process::AsyncHandler,
-    utils::{dirs, help},
+    utils::{dirs, help, tmpl},
 };
 use anyhow::{Result, anyhow};
 use backon::{ExponentialBuilder, Retryable as _};
@@ -147,6 +147,23 @@ impl Config {
         if profiles.latest_arc().get_item("Script").is_err() {
             let script_item = &mut build_script_profile(Some("Script".into()));
             append_to_profile_index(&profiles, script_item).await?;
+        } else {
+            // Upgrade installs seeded before the default rules existed: only
+            // replace the untouched empty template, never user edits.
+            let script_file = profiles
+                .latest_arc()
+                .get_item("Script")
+                .ok()
+                .and_then(|item| item.file.clone());
+            if let Some(file) = script_file {
+                if let Ok(path) = dirs::app_profiles_dir().map(|dir| dir.join(file.as_str())) {
+                    if let Ok(content) = tokio::fs::read_to_string(&path).await {
+                        if content.trim() == tmpl::ITEM_SCRIPT.trim() {
+                            let _ = tokio::fs::write(&path, tmpl::ITEM_GLOBAL_SCRIPT).await;
+                        }
+                    }
+                }
+            }
         }
         Ok(())
     }

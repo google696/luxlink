@@ -19,6 +19,11 @@ pub const ITEM_MERGE_EMPTY: &str = "# Profile Enhancement Merge Template for Lux
 
 pub use clash_verge_config_render::ITEM_SCRIPT;
 
+/// Global script seeded on first run: injects default routing rules when a
+/// subscription provides nodes without rules. Users can edit or clear it in
+/// the global extension script editor.
+pub const ITEM_GLOBAL_SCRIPT: &str = include_str!("luxlink_default_rules.js");
+
 pub const ITEM_RULES: &str = "# Profile Enhancement Rules Template for LuxLink
 
 prepend: []

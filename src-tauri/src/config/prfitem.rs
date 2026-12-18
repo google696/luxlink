@@ -249,10 +249,12 @@ pub(super) fn build_merge_profile(uid: Option<String>) -> PrfItem {
 }
 
 pub(super) fn build_script_profile(uid: Option<String>) -> PrfItem {
-    let id = if let Some(uid) = uid {
-        uid
+    // A fixed uid is the global script, seeded with the default routing rules;
+    // per-profile companion scripts start from the empty template.
+    let (id, template) = if let Some(uid) = uid {
+        (uid, tmpl::ITEM_GLOBAL_SCRIPT)
     } else {
-        help::get_uid("s").into()
+        (help::get_uid("s").into(), tmpl::ITEM_SCRIPT)
     };
     let file = format!("{id}.js").into(); // js ext
     PrfItem {
@@ -260,7 +262,7 @@ pub(super) fn build_script_profile(uid: Option<String>) -> PrfItem {
         itype: Some("script".into()),
         file: Some(file),
         updated: Some(chrono::Local::now().timestamp() as usize),
-        file_data: Some(tmpl::ITEM_SCRIPT.into()),
+        file_data: Some(template.into()),
         ..Default::default()
     }
 }
