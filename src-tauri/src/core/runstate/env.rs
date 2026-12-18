@@ -35,12 +35,12 @@ impl RunStateEnv for RealEnv {
         {
             anyhow::bail!(reason);
         }
-        let response = clash_verge_service_ipc::get_version().await?;
+        let response = luxlink_service_ipc::get_version().await?;
         let core = if response.code == 0
             && response.data.as_ref().is_some_and(|info| {
                 info.supports_client(
-                    clash_verge_service_ipc::ProtocolVersion::current(),
-                    clash_verge_service_ipc::MIN_REQUIRED_SERVICE_REVISION,
+                    luxlink_service_ipc::ProtocolVersion::current(),
+                    luxlink_service_ipc::MIN_REQUIRED_SERVICE_REVISION,
                 )
             }) {
             let name = format!(
@@ -48,8 +48,8 @@ impl RunStateEnv for RealEnv {
                 crate::config::Config::verge().await.latest_arc().get_valid_clash_core(),
                 std::env::consts::EXE_SUFFIX
             );
-            let requirements = [clash_verge_service_ipc::CoreRequirement { name, sha256: None }];
-            let status = clash_verge_service_ipc::inspect_installation(&requirements).await?;
+            let requirements = [luxlink_service_ipc::CoreRequirement { name, sha256: None }];
+            let status = luxlink_service_ipc::inspect_installation(&requirements).await?;
             status
                 .cores
                 .into_iter()
@@ -72,9 +72,9 @@ impl RunStateEnv for RealEnv {
             .context("service registration probe did not finish")??;
         // A helper that outlived its registration is a broken Service, not an absent one.
         #[cfg(unix)]
-        if !registered && let Err(error) = clash_verge_service_ipc::execution::check_sidecar_available().await {
+        if !registered && let Err(error) = luxlink_service_ipc::execution::check_sidecar_available().await {
             return Ok(error
-                .downcast_ref::<clash_verge_service_ipc::execution::ResidualServiceError>()
+                .downcast_ref::<luxlink_service_ipc::execution::ResidualServiceError>()
                 .is_some());
         }
         Ok(registered)
@@ -113,7 +113,7 @@ pub use fake::FakeEnv;
 #[cfg(test)]
 mod fake {
     use anyhow::{Result, anyhow};
-    use clash_verge_service_ipc::ProtocolInfo;
+    use luxlink_service_ipc::ProtocolInfo;
     use parking_lot::Mutex;
 
     use super::{PendingAction, RunState, RunStateEnv, ServiceVersionReply};
@@ -156,7 +156,7 @@ mod fake {
         #[must_use]
         pub fn service_ready(self) -> Self {
             self.with_evidence(true).always_replying(Ok(ServiceVersionReply {
-                core: Some(clash_verge_service_ipc::CoreAvailability::Ready),
+                core: Some(luxlink_service_ipc::CoreAvailability::Ready),
                 code: 0,
                 message: "ok".to_owned(),
                 protocol: Some(ProtocolInfo::current()),
@@ -166,7 +166,7 @@ mod fake {
         #[must_use]
         pub fn service_version_mismatch(self) -> Self {
             self.with_evidence(true).always_replying(Ok(ServiceVersionReply {
-                core: Some(clash_verge_service_ipc::CoreAvailability::Ready),
+                core: Some(luxlink_service_ipc::CoreAvailability::Ready),
                 code: 0,
                 message: "ok".to_owned(),
                 protocol: None,

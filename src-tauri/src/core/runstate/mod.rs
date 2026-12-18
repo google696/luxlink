@@ -490,10 +490,10 @@ mod tests {
 
     fn ready_reply() -> ServiceVersionReply {
         ServiceVersionReply {
-            core: Some(clash_verge_service_ipc::CoreAvailability::Ready),
+            core: Some(luxlink_service_ipc::CoreAvailability::Ready),
             code: 0,
             message: "ok".to_owned(),
-            protocol: Some(clash_verge_service_ipc::ProtocolInfo::current()),
+            protocol: Some(luxlink_service_ipc::ProtocolInfo::current()),
         }
     }
 

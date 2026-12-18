@@ -441,9 +441,9 @@ const resolvePlugin = async () => {
 // Service executable permissions
 const resolveServicePermission = async () => {
   const serviceExecutables = [
-    'clash-verge-service*',
-    'clash-verge-service-install*',
-    'clash-verge-service-uninstall*',
+    'luxlink-service*',
+    'luxlink-service-install*',
+    'luxlink-service-uninstall*',
   ]
   const hashCache = await loadHashCache()
   let hasChanges = false
@@ -476,9 +476,9 @@ const resolveServicePermission = async () => {
 
 // Other resources
 const SERVICE_BINARIES = [
-  'clash-verge-service',
-  'clash-verge-service-install',
-  'clash-verge-service-uninstall',
+  'luxlink-service',
+  'luxlink-service-install',
+  'luxlink-service-uninstall',
 ]
 
 function serviceFileInfo(name) {
@@ -518,7 +518,7 @@ async function resolveServiceBundle() {
   )
   const serviceDependency = cargoManifest
     .split(/\r?\n/)
-    .find((line) => line.trimStart().startsWith('clash_verge_service_ipc ='))
+    .find((line) => line.trimStart().startsWith('luxlink_service_ipc ='))
   const sourcePath = serviceDependency?.match(/\bpath\s*=\s*"([^"]+)"/)?.[1]
   if (sourcePath) {
     const manifest = path.resolve(cwd, 'src-tauri', sourcePath, 'Cargo.toml')
@@ -556,7 +556,7 @@ async function resolveServiceBundle() {
     SIDECAR_HOST,
     platform,
   )
-  const tempDir = path.join(TEMP_DIR, 'clash-verge-service-ipc')
+  const tempDir = path.join(TEMP_DIR, 'luxlink-service')
   const tempArchive = path.join(tempDir, archiveFile)
 
   await fsp.mkdir(tempDir, { recursive: true })
@@ -571,7 +571,7 @@ async function resolveServiceBundle() {
         .getEntries()
         .forEach(
           (entry) =>
-            void log_debug('"clash-verge-service-ipc" entry:', entry.entryName),
+            void log_debug('"luxlink-service" entry:', entry.entryName),
         )
       zip.extractAllTo(tempDir, true)
     } else {

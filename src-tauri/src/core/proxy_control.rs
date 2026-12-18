@@ -17,7 +17,7 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use clash_verge_logging::{Type, logging};
-use clash_verge_service_ipc::{MacosProxyConfig, OwnerSessionProof, ProxyApplyOutcome};
+use luxlink_service_ipc::{MacosProxyConfig, OwnerSessionProof, ProxyApplyOutcome};
 use clash_verge_task::watch_task;
 use std::{
     borrow::Borrow,
@@ -790,7 +790,7 @@ mod tests {
         service_proxy_config,
     };
     use crate::{config::IVerge, core::manager::RunningMode};
-    use clash_verge_service_ipc::{MacosProxyConfig, OwnerSessionProof, ProxyApplyOutcome};
+    use luxlink_service_ipc::{MacosProxyConfig, OwnerSessionProof, ProxyApplyOutcome};
     use parking_lot::Mutex;
     use std::sync::{
         Arc,

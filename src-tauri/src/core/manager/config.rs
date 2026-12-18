@@ -13,7 +13,7 @@ use crate::{
 use anyhow::{Result, anyhow};
 use clash_verge_draft::DraftTransaction;
 use clash_verge_logging::{Type, logging};
-use clash_verge_service_ipc::StageRuntimeOutcome;
+use luxlink_service_ipc::StageRuntimeOutcome;
 use std::{
     collections::HashSet,
     mem::DropGuard,
@@ -171,7 +171,7 @@ impl CoreManager {
         });
 
         let yaml = mihomo_yaml::serialize(clash_config)?;
-        help::save_yaml_str(&runtime_path, &yaml, Some("# Clash Verge Runtime")).await?;
+        help::save_yaml_str(&runtime_path, &yaml, Some("# LuxLink Runtime")).await?;
         handle::Handle::notice(status, message);
         Ok(())
     }
@@ -483,7 +483,7 @@ impl CoreManager {
 #[cfg(test)]
 mod tests {
     use super::{ConfigApplication, StageAttempt, StageRequest, plan_config_application, stage_with_confirmation};
-    use clash_verge_service_ipc::{StageRejection, StageRuntimeOutcome};
+    use luxlink_service_ipc::{StageRejection, StageRuntimeOutcome};
     use std::{cell::Cell, time::Duration};
 
     #[test]
@@ -578,7 +578,7 @@ mod tests {
 
     #[test]
     fn only_bundle_codes_count_as_a_refusal_of_the_bundle() {
-        use clash_verge_service_ipc::ServiceErrorCode;
+        use luxlink_service_ipc::ServiceErrorCode;
 
         assert!(StageRequest::is_about_the_bundle(
             ServiceErrorCode::InvalidRuntimeAsset as u16

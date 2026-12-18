@@ -1,0 +1,19 @@
+LuxLink (光链)
+Copyright (C) 2026 LuxLink contributors
+
+This program is a modified version of Clash Verge Rev
+(https://github.com/clash-verge-rev/clash-verge-rev), which is itself
+based on Clash Verge by zzzgydi and contributors. The system service
+in the service/ directory is a modified version of clash-verge-service-ipc
+(https://github.com/clash-verge-rev/clash-verge-service-ipc).
+
+Modifications made for LuxLink (2026): rebranding (name, icons, application
+identifier), renamed system service for side-by-side installation, and a
+separate update channel.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, version 3. See the LICENSE file for details.
+
+The bundled mihomo core is developed by MetaCubeX
+(https://github.com/MetaCubeX/mihomo) under its own license terms.

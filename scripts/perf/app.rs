@@ -236,7 +236,7 @@ pub(crate) fn run() -> std::process::ExitCode {
                     "perf",
                     tauri::WebviewUrl::App(format!("index.html?port={port}&scenario={scenario}&layer={layer}").into()),
                 )
-                .title("Clash Verge - performance replay")
+                .title("LuxLink - performance replay")
                 .inner_size(1000., 700.)
                 .visible(false)
                 .focused(false)

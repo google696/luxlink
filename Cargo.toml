@@ -18,6 +18,7 @@ members = [
   "crates/clash-verge-backup-archive",
 ]
 resolver = "2"
+exclude = ["service"]
 
 [profile.release]
 panic = "unwind"

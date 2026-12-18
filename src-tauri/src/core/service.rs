@@ -21,7 +21,7 @@ use anyhow::{Context as _, Result, anyhow, bail};
 use clash_verge_draft::Draft;
 use clash_verge_logging::{Type, logging};
 use clash_verge_runtime_bundle::{GEO_ASSETS, RemoteProviderRef, collect_runtime_bundle, remote_providers_of};
-use clash_verge_service_ipc::{
+use luxlink_service_ipc::{
     MacosProxyConfig, OwnerCredentials, OwnerIdentity, OwnerSessionProof, ProtocolInfo, ProxyApplyOutcome,
     RemoteProvider, RuntimeAsset, RuntimeBundle, RuntimeFileOutcome, RuntimeFileRequest, ServiceErrorCode,
     ServiceStatusSnapshot, StageRuntimeOutcome, StartClashRequest, WriterConfig,
@@ -175,7 +175,7 @@ impl ServiceCapabilities {
 /// Failed capability probes must not block startup.
 #[tracing::instrument(skip_all, level = "info", fields(supported = tracing::field::Empty))]
 async fn probe_service_capabilities() -> ServiceCapabilities {
-    match clash_verge_service_ipc::get_version().await {
+    match luxlink_service_ipc::get_version().await {
         Ok(response) if response.code == 0 => {
             let capabilities = response
                 .data
@@ -263,14 +263,14 @@ static MACOS_SERVICE_INSTALL_MARKERS: LazyLock<Vec<String>> = LazyLock::new(|| {
     vec![
         format!(
             "/Library/LaunchDaemons/{}.plist",
-            clash_verge_service_ipc::MACOS_SERVICE_ID
+            luxlink_service_ipc::MACOS_SERVICE_ID
         ),
         format!(
             "/Library/PrivilegedHelperTools/{}.bundle",
-            clash_verge_service_ipc::MACOS_SERVICE_ID
+            luxlink_service_ipc::MACOS_SERVICE_ID
         ),
-        "/Library/LaunchDaemons/io.github.clashverge.helper.plist".to_owned(),
-        "/Library/PrivilegedHelperTools/io.github.clashverge.helper".to_owned(),
+        "/Library/LaunchDaemons/com.luxwr.luxlink.helper.plist".to_owned(),
+        "/Library/PrivilegedHelperTools/com.luxwr.luxlink.helper".to_owned(),
     ]
 });
 
@@ -295,7 +295,7 @@ fn open_registered_service() -> Result<Option<windows_service::service::Service>
     const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
     let manager = WindowsServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)?;
     match manager.open_service(
-        clash_verge_service_ipc::WINDOWS_SERVICE_NAME,
+        luxlink_service_ipc::WINDOWS_SERVICE_NAME,
         ServiceAccess::QUERY_STATUS | ServiceAccess::QUERY_CONFIG,
     ) {
         Ok(service) => Ok(Some(service)),
@@ -344,10 +344,10 @@ pub(crate) fn trusted_service_evidence() -> Result<bool> {
     // Without systemd, the installer registers an OpenRC script instead of a unit.
     if !Path::new("/run/systemd/system").exists() && Path::new("/run/openrc").exists() {
         return Ok(Path::new("/etc/init.d")
-            .join(clash_verge_service_ipc::SERVICE_SLUG)
+            .join(luxlink_service_ipc::SERVICE_SLUG)
             .exists());
     }
-    let unit = format!("{}.service", clash_verge_service_ipc::SERVICE_SLUG);
+    let unit = format!("{}.service", luxlink_service_ipc::SERVICE_SLUG);
     let output = StdCommand::new("systemctl")
         .args(["show", "--property=LoadState", "--value", &unit])
         .output()
@@ -430,7 +430,7 @@ fn uninstall_service() -> Result<()> {
     logging!(info, Type::Service, "uninstall service");
 
     let uninstall_path =
-        uninstaller_tool_path(|| Ok(dirs::service_path()?.with_file_name("clash-verge-service-uninstall.exe")))?;
+        uninstaller_tool_path(|| Ok(dirs::service_path()?.with_file_name("luxlink-service-uninstall.exe")))?;
 
     let status = run_maybe_elevated(&uninstall_path, true)?;
     ensure_uninstall_success(&status)
@@ -441,7 +441,7 @@ fn uninstall_service() -> Result<()> {
     logging!(info, Type::Service, "uninstall service");
 
     let uninstall_path = uninstaller_tool_path(|| {
-        Ok(tauri::utils::platform::current_exe()?.with_file_name("clash-verge-service-uninstall"))
+        Ok(tauri::utils::platform::current_exe()?.with_file_name("luxlink-service-uninstall"))
     })?;
 
     let elevator = crate::utils::help::linux_elevator();
@@ -489,7 +489,7 @@ fn uninstall_service() -> Result<()> {
     logging!(info, Type::Service, "uninstall service");
 
     let uninstall_path =
-        uninstaller_tool_path(|| Ok(dirs::service_path()?.with_file_name("clash-verge-service-uninstall")))?;
+        uninstaller_tool_path(|| Ok(dirs::service_path()?.with_file_name("luxlink-service-uninstall")))?;
 
     let uninstall_shell: String = uninstall_path.to_string_lossy().into_owned();
 
@@ -516,7 +516,7 @@ fn install_service() -> Result<()> {
         let path = dirs::clash_core_path(core)?;
         // A core that was never downloaded has nothing to approve.
         if *core == IVerge::BUNDLED_CLASH_CORE || path.is_file() {
-            cores.push(clash_verge_service_ipc::management::CoreSource {
+            cores.push(luxlink_service_ipc::management::CoreSource {
                 name: format!("{core}{}", std::env::consts::EXE_SUFFIX),
                 path,
             });
@@ -525,8 +525,8 @@ fn install_service() -> Result<()> {
     invoke_service_install(&cores, false)
 }
 
-fn invoke_service_install(cores: &[clash_verge_service_ipc::management::CoreSource], core_only: bool) -> Result<()> {
-    let name = format!("clash-verge-service-install{}", std::env::consts::EXE_SUFFIX);
+fn invoke_service_install(cores: &[luxlink_service_ipc::management::CoreSource], core_only: bool) -> Result<()> {
+    let name = format!("luxlink-service-install{}", std::env::consts::EXE_SUFFIX);
     #[cfg(target_os = "linux")]
     let installer = tauri::utils::platform::current_exe()?.with_file_name(&name);
     #[cfg(not(target_os = "linux"))]
@@ -535,7 +535,7 @@ fn invoke_service_install(cores: &[clash_verge_service_ipc::management::CoreSour
     let gid = Some(tauri_plugin_clash_verge_sysinfo::current_gid());
     #[cfg(windows)]
     let gid = None;
-    clash_verge_service_ipc::management::install(
+    luxlink_service_ipc::management::install(
         &installer,
         cores,
         core_only,
@@ -569,7 +569,7 @@ fn force_reinstall_service() -> Result<()> {
 pub fn stage_approved_core(core_path: &Path) -> Result<()> {
     tokio::task::block_in_place(|| {
         invoke_service_install(
-            &[clash_verge_service_ipc::management::CoreSource {
+            &[luxlink_service_ipc::management::CoreSource {
                 name: core_path
                     .file_name()
                     .context("core has no filename")?
@@ -591,12 +591,12 @@ pub async fn ensure_approved_core(core_path: &Path) -> Result<()> {
         .into_owned();
     let source = core_path.to_path_buf();
     let sha256 =
-        tokio::task::spawn_blocking(move || clash_verge_service_ipc::management::sha256_file(&source)).await??;
-    let required = [clash_verge_service_ipc::CoreRequirement {
+        tokio::task::spawn_blocking(move || luxlink_service_ipc::management::sha256_file(&source)).await??;
+    let required = [luxlink_service_ipc::CoreRequirement {
         name,
         sha256: Some(sha256),
     }];
-    if clash_verge_service_ipc::inspect_installation(&required)
+    if luxlink_service_ipc::inspect_installation(&required)
         .await
         .is_ok_and(|status| status.satisfies(&required))
     {
@@ -665,9 +665,9 @@ pub(super) async fn stage_runtime_by_service(config_file: &Path) -> Result<Stage
     let credentials = current_owner_credentials()?;
     let runtime = collect_service_runtime_bundle(config_file).await?;
 
-    let response = clash_verge_service_ipc::stage_runtime(&credentials, &session, &runtime)
+    let response = luxlink_service_ipc::stage_runtime(&credentials, &session, &runtime)
         .await
-        .context("无法连接到Clash Verge Service")?;
+        .context("无法连接到LuxLink Service")?;
     if response.code > 0 {
         return Ok(StageRequest::Refused {
             code: response.code,
@@ -677,7 +677,7 @@ pub(super) async fn stage_runtime_by_service(config_file: &Path) -> Result<Stage
     response
         .data
         .map(StageRequest::Answered)
-        .context("Clash Verge Service 未返回运行时暂存结果")
+        .context("LuxLink Service 未返回运行时暂存结果")
 }
 
 #[derive(Debug)]
@@ -714,7 +714,7 @@ fn record_service_start_refusal<E: RunStateEnv>(
 
 /// Sidecar stays blocked until a reinstall replaces the residual helper, so ask for repair.
 pub(super) fn record_residual_service(error: &anyhow::Error) {
-    if let Some(residual) = error.downcast_ref::<clash_verge_service_ipc::execution::ResidualServiceError>() {
+    if let Some(residual) = error.downcast_ref::<luxlink_service_ipc::execution::ResidualServiceError>() {
         RUN_STATE.observe(ServiceHealth::Unavailable(residual.to_string()));
     }
 }
@@ -732,12 +732,12 @@ pub(super) async fn start_with_existing_service(config_file: &Path) -> Result<()
         macos_proxy: None,
     };
 
-    let response = match clash_verge_service_ipc::start_clash(&credentials, &request).await {
+    let response = match luxlink_service_ipc::start_clash(&credentials, &request).await {
         Ok(response) => response,
         Err(error) => {
             tracing::Span::current().record("outcome", "ipc-unreachable");
             start_owner_monitor();
-            return Err(error).context("无法连接到Clash Verge Service");
+            return Err(error).context("无法连接到LuxLink Service");
         }
     };
 
@@ -772,7 +772,7 @@ pub(super) async fn start_with_existing_service(config_file: &Path) -> Result<()
         ));
     }
 
-    let result = response.data.context("Clash Verge Service 未返回会话信息")?;
+    let result = response.data.context("LuxLink Service 未返回会话信息")?;
     tracing::Span::current().record("generation", result.session.generation);
     let capabilities = probe_service_capabilities().await;
     tracing::Span::current().record("staging", capabilities.runtime_staging);
@@ -827,13 +827,13 @@ pub(super) async fn get_clash_logs_by_service() -> Result<Vec<String>> {
     // Frontend-polled: no per-call logging here.
     let credentials = current_owner_credentials()?;
     let (generation, response) = capture_generation_before(&OWNER_MONITOR_GENERATION, || {
-        clash_verge_service_ipc::get_clash_logs(&credentials)
+        luxlink_service_ipc::get_clash_logs(&credentials)
     })
     .await;
-    let response = response.context("无法连接到Clash Verge Service")?;
+    let response = response.context("无法连接到LuxLink Service")?;
 
     if response.code > 0 {
-        if response.code == clash_verge_service_ipc::ServiceErrorCode::NotActive as u16 {
+        if response.code == luxlink_service_ipc::ServiceErrorCode::NotActive as u16 {
             recover_after_owner_loss(generation, OwnerRecoveryReason::Displaced, None).await;
         }
         let err_msg = response.message;
@@ -846,12 +846,12 @@ pub(super) async fn get_clash_logs_by_service() -> Result<Vec<String>> {
 pub(crate) async fn get_clash_log_snapshot_by_service() -> Result<String> {
     let credentials = current_owner_credentials()?;
     let (generation, response) = capture_generation_before(&OWNER_MONITOR_GENERATION, || {
-        clash_verge_service_ipc::get_clash_log_snapshot(&credentials)
+        luxlink_service_ipc::get_clash_log_snapshot(&credentials)
     })
     .await;
-    let response = response.context("无法连接到Clash Verge Service")?;
+    let response = response.context("无法连接到LuxLink Service")?;
     if response.code > 0 {
-        if response.code == clash_verge_service_ipc::ServiceErrorCode::NotActive as u16 {
+        if response.code == luxlink_service_ipc::ServiceErrorCode::NotActive as u16 {
             recover_after_owner_loss(generation, OwnerRecoveryReason::Displaced, None).await;
         }
         bail!(response.message);
@@ -1244,9 +1244,9 @@ async fn read_chunk(
     session: &OwnerSessionProof,
     request: &RuntimeFileRequest,
 ) -> Result<Option<(Option<String>, u64, Option<u64>)>> {
-    let response = clash_verge_service_ipc::read_runtime_file(credentials, session, request)
+    let response = luxlink_service_ipc::read_runtime_file(credentials, session, request)
         .await
-        .context("无法连接到Clash Verge Service")?;
+        .context("无法连接到LuxLink Service")?;
     if response.code == ServiceErrorCode::NotActive as u16
         || response.code == ServiceErrorCode::StaleOwnerSession as u16
     {
@@ -1398,19 +1398,19 @@ pub(super) async fn stop_core_by_service() -> Result<()> {
             return Err(error);
         }
     };
-    let response = match clash_verge_service_ipc::stop_clash(&credentials, &session).await {
+    let response = match luxlink_service_ipc::stop_clash(&credentials, &session).await {
         Ok(response) => response,
         Err(error) => {
             start_owner_monitor();
-            return Err(error).context("无法连接到Clash Verge Service");
+            return Err(error).context("无法连接到LuxLink Service");
         }
     };
 
     if response.code > 0 {
         if matches!(
             response.code,
-            code if code == clash_verge_service_ipc::ServiceErrorCode::NotActive as u16
-                || code == clash_verge_service_ipc::ServiceErrorCode::StaleOwnerSession as u16
+            code if code == luxlink_service_ipc::ServiceErrorCode::NotActive as u16
+                || code == luxlink_service_ipc::ServiceErrorCode::StaleOwnerSession as u16
         ) {
             recover_after_owner_loss_while_locked(OwnerRecoveryReason::Displaced).await;
         } else {
@@ -1438,9 +1438,9 @@ pub(super) async fn stop_core_by_service() -> Result<()> {
 pub(crate) async fn update_writer_by_service(writer: &WriterConfig) -> Result<()> {
     let credentials = current_owner_credentials()?;
     let session = active_service_session()?;
-    let response = clash_verge_service_ipc::update_writer(&credentials, &session, writer)
+    let response = luxlink_service_ipc::update_writer(&credentials, &session, writer)
         .await
-        .context("无法连接到Clash Verge Service")?;
+        .context("无法连接到LuxLink Service")?;
     if response.code > 0 {
         logging!(
             warn,
@@ -1464,9 +1464,9 @@ pub(super) async fn set_system_proxy_by_service_with_session(
     session: &OwnerSessionProof,
 ) -> Result<ProxyApplyOutcome> {
     let credentials = current_owner_credentials()?;
-    let response = clash_verge_service_ipc::set_system_proxy(&credentials, session, proxy)
+    let response = luxlink_service_ipc::set_system_proxy(&credentials, session, proxy)
         .await
-        .context("无法连接到Clash Verge Service")?;
+        .context("无法连接到LuxLink Service")?;
     if response.code > 0 {
         logging!(
             warn,
@@ -1477,7 +1477,7 @@ pub(super) async fn set_system_proxy_by_service_with_session(
         );
         bail!(response.message);
     }
-    response.data.context("Clash Verge Service 未返回系统代理结果")
+    response.data.context("LuxLink Service 未返回系统代理结果")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1605,7 +1605,7 @@ fn report_service_core_stopped(status: &ServiceStatusSnapshot) {
 /// Samples ownership, treating every unusable reply as unreadable.
 async fn read_owner_sample() -> (OwnerSample, Option<ServiceStatusSnapshot>) {
     let response = match current_owner_credentials() {
-        Ok(credentials) => clash_verge_service_ipc::get_status(&credentials).await,
+        Ok(credentials) => luxlink_service_ipc::get_status(&credentials).await,
         Err(error) => Err(error),
     };
 
@@ -1617,7 +1617,7 @@ async fn read_owner_sample() -> (OwnerSample, Option<ServiceStatusSnapshot>) {
         }
     };
 
-    if response.code == clash_verge_service_ipc::ServiceErrorCode::NotActive as u16 {
+    if response.code == luxlink_service_ipc::ServiceErrorCode::NotActive as u16 {
         return (OwnerSample::NotActive, None);
     }
     if response.code != 0 {
@@ -1790,8 +1790,8 @@ async fn wait_for_service_ipc() -> Result<()> {
 }
 
 impl ServiceManager {
-    pub const fn config() -> clash_verge_service_ipc::IpcConfig {
-        clash_verge_service_ipc::IpcConfig {
+    pub const fn config() -> luxlink_service_ipc::IpcConfig {
+        luxlink_service_ipc::IpcConfig {
             default_timeout: Duration::from_millis(1000),
             retry_delay: Duration::from_millis(500),
             max_retries: 20,
@@ -1990,7 +1990,7 @@ mod tests {
     };
     use crate::core::runstate::{FakeEnv, OwnerRecoveryReason, PendingAction, RunStateStore};
     use anyhow::bail;
-    use clash_verge_service_ipc::OwnerSessionProof;
+    use luxlink_service_ipc::OwnerSessionProof;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     /// A Run State backed by a scripted environment, so these tests never touch the global.
@@ -2088,7 +2088,7 @@ mod tests {
 
     #[tokio::test]
     async fn refused_core_start_can_continue_with_sidecar() -> anyhow::Result<()> {
-        use clash_verge_service_ipc::ServiceErrorCode;
+        use luxlink_service_ipc::ServiceErrorCode;
         for code in [
             ServiceErrorCode::InvalidInstallLocation,
             ServiceErrorCode::InvalidRuntimeAsset,
@@ -2125,7 +2125,7 @@ mod tests {
         let _ = super::record_service_start_refusal(
             &store,
             super::ServiceStartRefusal {
-                code: clash_verge_service_ipc::ServiceErrorCode::ProxyClearFailed as u16,
+                code: luxlink_service_ipc::ServiceErrorCode::ProxyClearFailed as u16,
                 core_path: "/fixture/service-core/verge-mihomo".into(),
                 message: "SystemConfiguration operation failed: lock preferences (status 3002)".into(),
             },
@@ -2213,7 +2213,7 @@ mod tests {
         assert!(
             !super::MACOS_SERVICE_INSTALL_MARKERS
                 .iter()
-                .any(|marker| marker == "/tmp/verge/clash-verge-service.sock")
+                .any(|marker| marker == "/tmp/verge/luxlink-service.sock")
         );
     }
 
