@@ -1,5 +1,5 @@
-import { GitHub, HelpOutlineRounded, Telegram } from '@mui/icons-material'
-import { Box, ButtonGroup, IconButton, Grid } from '@mui/material'
+import { GitHub, HelpOutlineRounded, SupportAgentRounded } from '@mui/icons-material'
+import { Box, Button, ButtonGroup, IconButton, Grid } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { useTranslation } from 'react-i18next'
 
@@ -32,9 +32,14 @@ const SettingPage = () => {
     ),
   )
 
-  const toTelegramChannel = useLockFn(() =>
-    openExternalUrl('https://github.com/google696/luxlink').catch(onError),
-  )
+  const copyWechatSupport = useLockFn(async () => {
+    try {
+      await navigator.clipboard.writeText('liuxn-mac')
+      showNotice.success('settings.page.actions.wechatCopied', 3000)
+    } catch (err) {
+      onError(err)
+    }
+  })
 
   const mode = useThemeMode()
   const isDark = mode === 'light' ? false : true
@@ -54,6 +59,16 @@ const SettingPage = () => {
               }}
             >
               {searchHeader}
+              <Button
+                variant="contained"
+                color="success"
+                size="small"
+                startIcon={<SupportAgentRounded />}
+                onClick={copyWechatSupport}
+                title={t('settings.page.actions.wechat')}
+              >
+                {t('settings.page.actions.wechat')} liuxn-mac
+              </Button>
               <ButtonGroup
                 variant="contained"
                 aria-label={t('settings.page.actionsGroupLabel')}
@@ -65,14 +80,6 @@ const SettingPage = () => {
                   onClick={toGithubDoc}
                 >
                   <HelpOutlineRounded fontSize="inherit" />
-                </IconButton>
-                <IconButton
-                  size="medium"
-                  color="inherit"
-                  title={t('settings.page.actions.telegram')}
-                  onClick={toTelegramChannel}
-                >
-                  <Telegram fontSize="inherit" />
                 </IconButton>
 
                 <IconButton

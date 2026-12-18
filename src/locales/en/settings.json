@@ -3,7 +3,9 @@
     "actions": {
       "manual": "Manual",
       "telegram": "Telegram Channel",
-      "github": "Github Repo"
+      "github": "Github Repo",
+      "wechat": "WeChat Support",
+      "wechatCopied": "WeChat ID liuxn-mac copied. Search it in WeChat to add support."
     },
     "actionsGroupLabel": "Settings links",
     "title": "Settings"

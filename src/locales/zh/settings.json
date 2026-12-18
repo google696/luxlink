@@ -3,7 +3,9 @@
     "actions": {
       "manual": "使用手册",
       "telegram": "Telegram 频道",
-      "github": "GitHub 项目地址"
+      "github": "GitHub 项目地址",
+      "wechat": "客服微信",
+      "wechatCopied": "客服微信号 liuxn-mac 已复制，打开微信搜索添加"
     },
     "actionsGroupLabel": "设置相关链接",
     "title": "设置"
