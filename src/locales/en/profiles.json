@@ -20,7 +20,7 @@
       "title": "Batch Operations"
     },
     "importForm": {
-      "placeholder": "Profile URL",
+      "placeholder": "Subscription URL, or paste node links (ss://, vless://, trojan://...)",
       "actions": {
         "paste": "Paste"
       }

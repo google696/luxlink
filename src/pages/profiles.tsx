@@ -71,6 +71,7 @@ import {
 } from '@/store/app-store-context'
 import { debugLog } from '@/utils/debug'
 import { isValidUrl } from '@/utils/network'
+import parseUri from '@/utils/uri-parser'
 
 // 与 src-tauri/src/main.rs 的 worker_limit 上限(8)保持一致，避免前后端更新风暴不对齐
 const PROFILE_UPDATE_WORKER_LIMIT = 8
@@ -186,8 +187,82 @@ const ProfilePage = () => {
     return [...new Set([profiles.current ?? ''])].filter(Boolean)
   }
 
+  // LuxLink: paste node links (ss://, vmess://, vless://, ...) directly,
+  // like v2ray clients. Accepts one or more links separated by whitespace,
+  // or a base64 blob of links. Returns null when input is not node links.
+  const parseNodeLinks = (input: string) => {
+    const schemeRe =
+      /^(ss|ssr|vmess|vless|trojan|anytls|hysteria2|hy2|hysteria|hy|tuic|wireguard|wg|socks5|socks):\/\//i
+    let text = input.trim()
+    if (!schemeRe.test(text)) {
+      try {
+        const decoded = atob(text.replace(/\s+/g, ''))
+        if (schemeRe.test(decoded.trim())) text = decoded
+        else return null
+      } catch {
+        return null
+      }
+    }
+    const proxies: IProxyConfig[] = []
+    const names = new Set<string>()
+    for (const line of text.split(/\s+/)) {
+      const uri = line.trim()
+      if (!uri) continue
+      const proxy = parseUri(uri)
+      let name = proxy.name || 'LuxLink Node'
+      let suffix = 2
+      while (names.has(name)) name = `${proxy.name} ${suffix++}`
+      proxy.name = name
+      names.add(name)
+      proxies.push(proxy)
+    }
+    return proxies.length ? proxies : null
+  }
+
   const onImport = async () => {
     if (!url) return
+    let nodeProxies: IProxyConfig[] | null = null
+    try {
+      nodeProxies = parseNodeLinks(url)
+    } catch (err) {
+      showNotice.error(err)
+      return
+    }
+    if (nodeProxies) {
+      setLoading(true)
+      try {
+        const { dump } = await import('js-yaml')
+        const name =
+          nodeProxies.length === 1
+            ? nodeProxies[0].name
+            : `LuxLink Nodes (${nodeProxies.length})`
+        const item = {
+          type: 'local',
+          name,
+          desc: '',
+          url: '',
+          option: { with_proxy: false, self_proxy: false },
+        } as IProfileItem
+        await mutate(
+          () => createProfile(item, dump({ proxies: nodeProxies })),
+          { id: 'create-profile', errorNotice: false },
+        )
+        const fresh = await fetchProfilesIntoCache()
+        const created = [...(fresh?.items || [])]
+          .reverse()
+          .find((i) => i?.type === 'local' && i?.name === name)
+        if (created?.uid) {
+          selectProfile(created.uid, true, profiles.current)
+        }
+        showNotice.success('shared.feedback.notifications.importSuccess')
+        setUrl('')
+      } catch (err) {
+        showNotice.error(err)
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
     if (!isValidUrl(url)) {
       showNotice.error('profiles.page.feedback.errors.invalidUrl')
       return

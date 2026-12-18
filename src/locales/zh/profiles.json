@@ -20,7 +20,7 @@
       "title": "批量操作"
     },
     "importForm": {
-      "placeholder": "订阅文件链接",
+      "placeholder": "订阅链接，或直接粘贴节点链接（ss://、vless://、trojan://…）",
       "actions": {
         "paste": "粘贴"
       }
