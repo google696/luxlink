@@ -5,6 +5,7 @@ import {
   RouterOutlined,
   SettingsOutlined,
   SpeedOutlined,
+  SupportAgentRounded,
 } from '@mui/icons-material'
 import {
   Box,
@@ -242,6 +243,15 @@ const HomePage = () => {
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
 
+  const copyWechatSupport = useLockFn(async () => {
+    try {
+      await navigator.clipboard.writeText('liuxn-mac')
+      showNotice.success('settings.page.actions.wechatCopied', 3000)
+    } catch (error) {
+      showNotice.error(error)
+    }
+  })
+
   // 文档链接函数
   const toGithubDoc = useLockFn(() =>
     openExternalUrl('https://github.com/google696/luxlink').catch(
@@ -326,6 +336,17 @@ const HomePage = () => {
       contentStyle={{ padding: 2 }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Button
+            variant="contained"
+            color="success"
+            size="small"
+            startIcon={<SupportAgentRounded />}
+            onClick={copyWechatSupport}
+            title={t('settings.page.actions.wechat')}
+            sx={{ mr: 1 }}
+          >
+            {t('settings.page.actions.wechat')} liuxn-mac
+          </Button>
           <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
             <IconButton
               onClick={async () =>
