@@ -447,6 +447,8 @@ export const translationKeys = [
   'settings.page.actions.manual',
   'settings.page.actions.telegram',
   'settings.page.actions.github',
+  'settings.page.actions.wechat',
+  'settings.page.actions.wechatCopied',
   'settings.page.actionsGroupLabel',
   'settings.page.title',
   'settings.sections.system.title',

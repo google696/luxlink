@@ -1297,6 +1297,8 @@ export interface TranslationResources {
           github: string
           manual: string
           telegram: string
+          wechat: string
+          wechatCopied: string
         }
         actionsGroupLabel: string
         title: string
